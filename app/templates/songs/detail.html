@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <h2>{{ song.title }}</h2>
+  <div class="row-actions">
+    <a class="btn secondary" href="{{ url_for('web.song_list_page') }}">Back to Songs</a>
+    <a class="btn" href="{{ url_for('web.song_edit_page', song_id=song.id) }}">Edit Song</a>
+    {% if current_user and current_user.role == "worship_leader" %}
+    <form
+      class="inline-action-form"
+      method="post"
+      action="{{ url_for('web.song_delete_page', song_id=song.id) }}"
+      onsubmit="return confirm('Delete this song permanently?')"
+    >
+      <button type="submit" class="btn danger">Delete Song</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="song-meta">
+  <p><strong>Author:</strong> {{ song.author or "-" }}</p>
+  <p><strong>Key:</strong> {{ song.key }}</p>
+  <p><strong>Tempo:</strong> {{ song.tempo or "-" }}</p>
+  <p><strong>Themes:</strong> {{ song.themes | map(attribute='name') | join(', ') or '-' }}</p>
+</div>
+
+<section class="song-content-card">
+  <h3>Lead Sheet</h3>
+  <pre class="lead-sheet-view">{{ song.lead_sheet_text }}</pre>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-card">
+  <h2>Initial Setup</h2>
+  <p>Create the first worship leader account.</p>
+  {% if error_message %}
+  <div class="alert alert-error">{{ error_message }}</div>
+  {% endif %}
+  <form method="post" action="{{ url_for('web.setup_submit') }}">
+    <label>Username</label>
+    <input type="text" name="username" required />
+
+    <label>Email</label>
+    <input type="email" name="email" required />
+
+    <label>Password</label>
+    <input type="password" name="password" required />
+
+    <label>Confirm Password</label>
+    <input type="password" name="password_confirm" required />
+
+    <button class="btn" type="submit">Create Account</button>
+  </form>
+</div>
+{% endblock %}

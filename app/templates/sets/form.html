@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ "Edit Set" if worship_set else "New Set" }}</h2>
+{% set form_action = url_for('web.set_update_page', set_id=worship_set.id) if worship_set else url_for('web.set_create_page') %}
+{% set name_value = worship_set.name if worship_set else '' %}
+{% set date_value = worship_set.service_date.isoformat() if worship_set and worship_set.service_date else '' %}
+<form
+  method="post"
+  action="{{ form_action }}"
+  {% if worship_set %}onsubmit="return confirm('Save changes to this worship set?')" {% endif %}
+>
+  <label>Set Name</label>
+  <input name="name" required value="{{ name_value }}" />
+
+  <label>Service Date</label>
+  <input type="date" name="service_date" value="{{ date_value }}" />
+
+  <div class="row">
+    <label>Choose Songs and Preferred Keys</label>
+    <a class="btn secondary" href="{{ url_for('web.song_new_page') }}">Song Not Found? Add New Song</a>
+  </div>
+  <p class="inline-note">Use lower order numbers to place songs earlier in text/PDF exports.</p>
+
+  <input id="song-search" type="text" placeholder="Search songs in this list" />
+
+  <div class="song-select set-song-select" id="set-song-list">
+    {% for song in songs %}
+      <div class="song-row" data-song-title="{{ song.title|lower }} {{ (song.author or '')|lower }}">
+        <label>
+          <input type="checkbox" name="song_ids" value="{{ song.id }}" {% if song.id in selected_song_ids %}checked{% endif %} />
+          <a href="{{ url_for('web.song_detail_page', song_id=song.id) }}">{{ song.title }}</a>
+          ({{ song.key }})
+        </label>
+        <div class="song-row-controls">
+          {% set order_value = order_map.get(song.id, '') %}
+          <label class="song-order-field">
+            Order
+            <input
+              class="song-order-input"
+              type="number"
+              min="1"
+              step="1"
+              name="song_order_{{ song.id }}"
+              value="{{ order_value }}"
+              {% if song.id not in selected_song_ids %}disabled{% endif %}
+            />
+          </label>
+          <select name="preferred_key_{{ song.id }}">
+            {% set selected_key = preferred_key_map.get(song.id, '') %}
+            <option value="" {% if not selected_key %}selected{% endif %}>Use Song Key ({{ song.key }})</option>
+            {% for key_name in key_options %}
+              <option value="{{ key_name }}" {% if selected_key == key_name %}selected{% endif %}>{{ key_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    {% else %}
+      <p>No songs available. Add a song first.</p>
+    {% endfor %}
+  </div>
+
+  <div class="button-row">
+    <button class="btn" type="submit">{{ "Save Changes" if worship_set else "Save Set" }}</button>
+    <a class="btn secondary" href="{{ url_for('web.set_list_page') }}">Cancel</a>
+  </div>
+</form>
+
+<script>
+  const searchInput = document.getElementById("song-search");
+  const songRows = document.querySelectorAll(".song-row");
+  const songCheckboxes = document.querySelectorAll('input[name="song_ids"]');
+  const orderInputs = document.querySelectorAll(".song-order-input");
+
+  function nextOrderValue() {
+    let maxOrder = 0;
+    orderInputs.forEach((input) => {
+      if (input.disabled) {
+        return;
+      }
+      const parsed = Number.parseInt(input.value, 10);
+      if (!Number.isNaN(parsed) && parsed > maxOrder) {
+        maxOrder = parsed;
+      }
+    });
+    return maxOrder + 1;
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", (event) => {
+      const q = event.target.value.toLowerCase().trim();
+      songRows.forEach((row) => {
+        const haystack = row.getAttribute("data-song-title");
+        row.style.display = haystack.includes(q) ? "" : "none";
+      });
+    });
+  }
+
+  songCheckboxes.forEach((checkbox) => {
+    const row = checkbox.closest(".song-row");
+    if (!row) {
+      return;
+    }
+    const orderInput = row.querySelector(".song-order-input");
+    if (!orderInput) {
+      return;
+    }
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) {
+        orderInput.disabled = false;
+        if (!orderInput.value) {
+          orderInput.value = String(nextOrderValue());
+        }
+      } else {
+        orderInput.disabled = true;
+        orderInput.value = "";
+      }
+    });
+  });
+</script>
+{% endblock %}

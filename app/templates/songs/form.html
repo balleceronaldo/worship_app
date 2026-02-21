@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ "Edit Song" if song else "New Song" }}</h2>
+{% if error_message %}
+  <div class="alert alert-error">{{ error_message }}</div>
+{% endif %}
+<form method="post" action="{{ url_for('web.song_update_page', song_id=song.id) if song else url_for('web.song_create_page') }}">
+  {% set title_value = form_values.get('title') if form_values else (song.title if song else '') %}
+  {% set author_value = form_values.get('author') if form_values else (song.author if song else '') %}
+  {% set tempo_value = form_values.get('tempo') if form_values else (song.tempo if song and song.tempo else '') %}
+  {% set youtube_url_value = form_values.get('youtube_url') if form_values else (song.youtube_url if song else '') %}
+  {% set lead_sheet_value = form_values.get('lead_sheet') if form_values else (song.lead_sheet_text if song else '') %}
+  {% set current_key = form_values.get('key') if form_values else (song.key if song else 'C') %}
+  {% set preferred_key_value = form_values.get('preferred_key') if form_values else (song.key if song else 'C') %}
+  {% set themes_value = form_values.get('themes') if form_values else (song.themes | map(attribute='name') | join(', ') if song else '') %}
+
+  <label>Title</label>
+  <input name="title" required value="{{ title_value }}" />
+
+  <label>Author</label>
+  <input name="author" value="{{ author_value }}" />
+
+  <label>Key</label>
+  <select name="key" required>
+    {% for key_name in key_options %}
+      <option value="{{ key_name }}" {% if current_key == key_name %}selected{% endif %}>{{ key_name }}</option>
+    {% endfor %}
+  </select>
+
+  <label>Tempo</label>
+  <input name="tempo" type="number" min="30" max="240" value="{{ tempo_value }}" />
+
+  <label>YouTube URL (optional)</label>
+  <input name="youtube_url" type="url" placeholder="https://www.youtube.com/watch?v=..." value="{{ youtube_url_value }}" />
+
+  <label>Themes (comma-separated)</label>
+  <input name="themes" placeholder="Praise, Worship" value="{{ themes_value }}" />
+
+  <label>Lyrics + Chords (Lead Sheet)</label>
+  <textarea name="lead_sheet" class="lead-sheet-input" rows="18" placeholder="[Intro] D  F#m  Bm  Em7  A&#10;&#10;D         F#m          Bm7&#10;   I can hear the sound">{{ lead_sheet_value }}</textarea>
+
+  {% if song %}
+  <label>Preferred Key (Transpose + Save)</label>
+  <select name="preferred_key">
+    {% for key_name in key_options %}
+      <option value="{{ key_name }}" {% if preferred_key_value == key_name %}selected{% endif %}>{{ key_name }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+
+  <div class="button-row">
+    <button class="btn" type="submit" name="action" value="save">Save</button>
+    {% if song %}
+    <button class="btn secondary" type="submit" name="action" value="transpose_save">Transpose to Preferred Key + Save</button>
+    {% endif %}
+    <a class="btn secondary" href="{{ url_for('web.song_list_page') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

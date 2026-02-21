@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Worship App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="brand-block">
+        <h1>Worship App</h1>
+        <p class="app-motto">"O sing unto the LORD a new song." Psalm 96:1 (KJV)</p>
+      </div>
+      <nav>
+        <a href="{{ url_for('web.song_list_page') }}">Songs</a>
+        <a href="{{ url_for('web.set_list_page') }}">Sets</a>
+        <a href="{{ url_for('web.contact_page') }}">Contact</a>
+        {% if current_user %}
+          <span class="nav-user">{{ current_user.username }} ({{ current_user.role }})</span>
+          <a href="{{ url_for('web.change_password_page') }}">Change Password</a>
+          <form class="inline-action-form nav-logout-form" method="post" action="{{ url_for('web.logout_submit') }}">
+            <button type="submit" class="text-link">Logout</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('web.login_page') }}">Login</a>
+        {% endif %}
+      </nav>
+    </header>
+    <main class="container">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <p>&copy; {{ current_year }} Worship App. All rights reserved.</p>
+    </footer>
+  </body>
+</html>

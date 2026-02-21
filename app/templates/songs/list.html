@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <h2>Songs</h2>
+  <div class="row-actions">
+    <a class="btn secondary" href="{{ url_for('web.set_new_page') }}">Create Set</a>
+    <a class="btn" href="{{ url_for('web.song_new_page') }}">Add Song</a>
+  </div>
+</div>
+
+<form class="filters" method="get" action="{{ url_for('web.song_list_page') }}">
+  <input type="text" name="q" placeholder="Search title/author" value="{{ filters.q }}" />
+  <select name="key">
+    <option value="">All Keys</option>
+    {% for key_name in key_options %}
+      <option value="{{ key_name }}" {% if filters.key == key_name %}selected{% endif %}>{{ key_name }}</option>
+    {% endfor %}
+  </select>
+  <input type="number" name="tempo" placeholder="Tempo" value="{{ filters.tempo }}" />
+  <input type="text" name="theme" placeholder="Theme" value="{{ filters.theme }}" />
+  <button class="btn" type="submit">Filter</button>
+  <a class="btn secondary" href="{{ url_for('web.song_list_page') }}">Clear</a>
+</form>
+
+<section class="utility-strip">
+  <span class="utility-label">Data tools:</span>
+  <a
+    class="subtle-link"
+    href="{{ url_for('api.export_songs_database') }}"
+    onclick="return confirm('Export songs database now? If this was accidental, click Cancel.')"
+  >
+    Export songs database
+  </a>
+  <details class="import-details">
+    <summary>Import songs database</summary>
+    <form class="import-panel compact" method="post" action="{{ url_for('api.import_songs_database') }}" enctype="multipart/form-data" target="_blank">
+      <input id="songs-import-file" type="file" name="file" accept=".json,.csv" required />
+      <select name="on_duplicate">
+        <option value="replace" selected>Replace matching titles</option>
+        <option value="error">Error on duplicate</option>
+        <option value="rename">Rename duplicate</option>
+        <option value="skip">Skip duplicate</option>
+      </select>
+      <label class="checkbox-inline"><input type="checkbox" name="validate_only" value="true" /> Dry run only</label>
+      <button class="btn subtle-btn" type="submit">Import</button>
+    </form>
+  </details>
+</section>
+
+<div class="table-scroll">
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Author</th>
+        <th>Key</th>
+        <th>Tempo</th>
+        <th>Themes</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for song in songs %}
+      <tr>
+        <td><a href="{{ url_for('web.song_detail_page', song_id=song.id) }}">{{ song.title }}</a></td>
+        <td>{{ song.author or "-" }}</td>
+        <td>{{ song.key }}</td>
+        <td>{{ song.tempo or "-" }}</td>
+        <td>{{ song.themes | map(attribute='name') | join(', ') }}</td>
+        <td>
+          <a href="{{ url_for('web.song_edit_page', song_id=song.id) }}">Edit</a>
+          {% if current_user and current_user.role == "worship_leader" %}
+          |
+          <form
+            class="inline-action-form"
+            method="post"
+            action="{{ url_for('web.song_delete_page', song_id=song.id) }}"
+            onsubmit="return confirm('Delete this song permanently?')"
+          >
+            <button type="submit" class="text-link danger-link">Delete</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6">No songs found. Add a new song to continue.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

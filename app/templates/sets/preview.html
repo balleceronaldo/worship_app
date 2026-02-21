@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <h2>Preview: {{ worship_set.name }}</h2>
+  <div class="row-actions">
+    <a class="btn secondary" href="{{ url_for('web.set_list_page') }}">Back to Sets</a>
+    <a class="btn" href="{{ url_for('api.export_set', set_id=worship_set.id, format='pdf') }}">Download PDF</a>
+    <a class="btn" href="{{ url_for('api.export_set', set_id=worship_set.id, format='pdf_phone') }}">Download PDF (Phone)</a>
+  </div>
+</div>
+
+<div class="pdf-preview-wrap">
+  <iframe
+    class="pdf-preview-frame"
+    src="{{ url_for('web.set_preview_pdf', set_id=worship_set.id) }}"
+    title="PDF Preview"
+  ></iframe>
+</div>
+{% endblock %}
