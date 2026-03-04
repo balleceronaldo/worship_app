@@ -4,6 +4,7 @@
   <h2>Preview: {{ worship_set.name }}</h2>
   <div class="row-actions">
     <a class="btn secondary" href="{{ url_for('web.set_list_page') }}">Back to Sets</a>
+    <a class="btn secondary" href="{{ url_for('web.set_preview_phone_page', set_id=worship_set.id) }}">Phone View</a>
     <a class="btn" href="{{ url_for('api.export_set', set_id=worship_set.id, format='pdf') }}">Download PDF</a>
     <a class="btn" href="{{ url_for('api.export_set', set_id=worship_set.id, format='pdf_phone') }}">Download PDF (Phone)</a>
   </div>

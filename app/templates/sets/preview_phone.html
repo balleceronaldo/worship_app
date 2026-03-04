@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block body_class %}phone-view-screen{% endblock %}
+{% block main_class %} phone-view-main{% endblock %}
+{% block content %}
+{% if phone_pages %}
+<div class="phone-menu-shell">
+  <button
+    type="button"
+    class="phone-menu-toggle"
+    id="phone-menu-toggle"
+    aria-controls="phone-menu-panel"
+    aria-expanded="false"
+  >
+    Menu
+  </button>
+  <nav id="phone-menu-panel" class="phone-menu-panel">
+    <a href="{{ url_for('web.song_list_page') }}">Songs</a>
+    <a href="{{ url_for('web.set_list_page') }}">Sets</a>
+    <a href="{{ url_for('web.contact_page') }}">Contact</a>
+    {% if current_user %}
+    <a href="{{ url_for('web.change_password_page') }}">Change Password</a>
+    {% else %}
+    <a href="{{ url_for('web.login_page') }}">Login</a>
+    {% endif %}
+  </nav>
+</div>
+
+<div class="phone-key-shell">
+  <span class="phone-key-label">Key</span>
+  <select id="phone-key-select" class="phone-key-select" aria-label="Transpose current song">
+    {% for key_name in key_options %}
+    <option value="{{ key_name }}">{{ key_name }}</option>
+    {% endfor %}
+  </select>
+  <button type="button" class="phone-key-reset" id="phone-key-reset-btn">Reset</button>
+</div>
+
+<div class="phone-preview-stage">
+  <button
+    type="button"
+    class="phone-side-nav phone-side-prev"
+    id="phone-prev-btn"
+    aria-label="Previous song"
+  >
+    &#10094;
+  </button>
+  <div class="phone-sheet-device">
+    {% for page in phone_pages %}
+    <article class="phone-sheet-page{% if loop.first %} active{% endif %}" data-phone-page="{{ loop.index0 }}">
+      <header class="phone-sheet-header">
+        <h3 class="phone-sheet-title">{{ page.title }}</h3>
+        {% if page.author %}
+        <p class="phone-sheet-author">{{ page.author }}</p>
+        {% endif %}
+        {% if page.youtube_url %}
+        <a class="phone-sheet-url" href="{{ page.youtube_url }}" target="_blank" rel="noopener noreferrer">
+          {{ page.youtube_url }}
+        </a>
+        {% endif %}
+      </header>
+      <div class="phone-sheet-body">
+        {% for line in page.lines %}
+        <div class="phone-sheet-line{% if line.is_chord_line %} chord-line{% endif %}">{{ line.text }}</div>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <button
+    type="button"
+    class="phone-side-nav phone-side-next"
+    id="phone-next-btn"
+    aria-label="Next song"
+  >
+    &#10095;
+  </button>
+</div>
+<div class="phone-nav-meta">
+  <span class="phone-nav-status" id="phone-page-indicator"></span>
+</div>
+{% else %}
+<p class="phone-preview-empty">No songs in this set yet.</p>
+{% endif %}
+
+<script id="phone-page-data" type="application/json">{{ phone_pages | tojson }}</script>
+<script>
+(() => {
+  const pages = Array.from(document.querySelectorAll("[data-phone-page]"));
+  if (!pages.length) {
+    return;
+  }
+
+  const prevBtn = document.getElementById("phone-prev-btn");
+  const nextBtn = document.getElementById("phone-next-btn");
+  const indicator = document.getElementById("phone-page-indicator");
+  const pageDataEl = document.getElementById("phone-page-data");
+  const keySelect = document.getElementById("phone-key-select");
+  const keyResetBtn = document.getElementById("phone-key-reset-btn");
+  const menuToggle = document.getElementById("phone-menu-toggle");
+  const menuPanel = document.getElementById("phone-menu-panel");
+  const pageData = pageDataEl ? JSON.parse(pageDataEl.textContent) : [];
+  let currentIndex = 0;
+
+  pageData.forEach((item) => {
+    item.current_key = item.base_key || "";
+  });
+
+  if (menuToggle && menuPanel) {
+    const setMenuOpen = (open) => {
+      menuPanel.classList.toggle("open", open);
+      menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+
+    menuToggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setMenuOpen(!menuPanel.classList.contains("open"));
+    });
+
+    menuPanel.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        setMenuOpen(false);
+      });
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!menuPanel.contains(event.target) && event.target !== menuToggle) {
+        setMenuOpen(false);
+      }
+    });
+  }
+
+  const renderLineItems = (pageElement, lineItems) => {
+    const body = pageElement.querySelector(".phone-sheet-body");
+    if (!body) {
+      return;
+    }
+    const safeLines = (lineItems && lineItems.length)
+      ? lineItems
+      : [{ text: "", is_chord_line: false }];
+
+    body.innerHTML = "";
+    safeLines.forEach((line) => {
+      const lineElement = document.createElement("div");
+      lineElement.className = "phone-sheet-line";
+      if (line.is_chord_line) {
+        lineElement.classList.add("chord-line");
+      }
+      lineElement.textContent = line.text || "";
+      body.appendChild(lineElement);
+    });
+  };
+
+  const syncKeyControls = () => {
+    if (!keySelect || !keyResetBtn) {
+      return;
+    }
+    const currentPage = pageData[currentIndex];
+    const canTranspose = Boolean(
+      currentPage
+      && currentPage.song_id
+      && currentPage.base_key
+      && currentPage.base_lead_sheet
+    );
+
+    keySelect.disabled = !canTranspose;
+    keyResetBtn.disabled = !canTranspose || currentPage.current_key === currentPage.base_key;
+
+    if (canTranspose) {
+      keySelect.value = currentPage.current_key || currentPage.base_key;
+    }
+  };
+
+  const transposeCurrentSong = async (toKey) => {
+    const currentPage = pageData[currentIndex];
+    const currentElement = pages[currentIndex];
+    if (!currentPage || !currentElement) {
+      return;
+    }
+
+    if (
+      !currentPage.song_id
+      || !currentPage.base_key
+      || !currentPage.base_lead_sheet
+    ) {
+      return;
+    }
+
+    if (toKey === currentPage.base_key) {
+      renderLineItems(currentElement, currentPage.lines);
+      currentPage.current_key = currentPage.base_key;
+      syncKeyControls();
+      return;
+    }
+
+    keySelect.disabled = true;
+    keyResetBtn.disabled = true;
+
+    try {
+      const response = await fetch(`/api/songs/${currentPage.song_id}/transpose`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from_key: currentPage.base_key,
+          to_key: toKey,
+          lead_sheet: currentPage.base_lead_sheet,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error("Transpose request failed");
+      }
+
+      const payload = await response.json();
+      renderLineItems(currentElement, payload.line_items);
+      currentPage.current_key = toKey;
+    } catch (error) {
+      if (keySelect) {
+        keySelect.value = currentPage.current_key || currentPage.base_key;
+      }
+      console.error(error);
+    } finally {
+      syncKeyControls();
+    }
+  };
+
+  const render = () => {
+    pages.forEach((page, idx) => {
+      page.classList.toggle("active", idx === currentIndex);
+    });
+    indicator.textContent = `${currentIndex + 1} / ${pages.length}`;
+    prevBtn.disabled = currentIndex === 0;
+    nextBtn.disabled = currentIndex === pages.length - 1;
+    syncKeyControls();
+  };
+
+  prevBtn.addEventListener("click", () => {
+    if (currentIndex > 0) {
+      currentIndex -= 1;
+      render();
+    }
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (currentIndex < pages.length - 1) {
+      currentIndex += 1;
+      render();
+    }
+  });
+
+  if (keySelect) {
+    keySelect.addEventListener("change", () => {
+      transposeCurrentSong(keySelect.value);
+    });
+  }
+
+  if (keyResetBtn) {
+    keyResetBtn.addEventListener("click", () => {
+      const currentPage = pageData[currentIndex];
+      if (!currentPage || !currentPage.base_key) {
+        return;
+      }
+      if (keySelect) {
+        keySelect.value = currentPage.base_key;
+      }
+      transposeCurrentSong(currentPage.base_key);
+    });
+  }
+
+  render();
+})();
+</script>
+{% endblock %}

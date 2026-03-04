@@ -11,12 +11,11 @@ from sqlalchemy import func
 from ..auth import get_current_user, login_user, logout_user
 from ..extensions import db
 from ..models import SetSong, Song, SongChord, SongTheme, User, WorshipSet
-from ..utils.chords import transpose_song_chords
+from ..utils.chords import is_chord_dominant_line, transpose_song_chords
 from ..utils.exporters import (
     set_to_docx_bytes,
     set_to_pdf_bytes,
     set_to_phone_pdf_bytes,
-    set_to_text,
 )
 
 api_bp = Blueprint("api", __name__)
@@ -169,6 +168,19 @@ def _song_export_record(song: Song) -> dict:
         "created_at": song.created_at.isoformat(),
         "updated_at": song.updated_at.isoformat(),
     }
+
+
+def _lead_sheet_line_items(lead_sheet: str) -> list[dict]:
+    lines = [
+        {
+            "text": line,
+            "is_chord_line": is_chord_dominant_line(line),
+        }
+        for line in lead_sheet.splitlines()
+    ]
+    if not lines:
+        lines.append({"text": "", "is_chord_line": False})
+    return lines
 
 
 @api_bp.get("/songs")
@@ -523,6 +535,7 @@ def transpose_song(song_id: int):
             "to_key": to_key,
             "transposed_lead_sheet": transposed,
             "transposed_chords": transposed,
+            "line_items": _lead_sheet_line_items(transposed),
         }
     )
 
@@ -656,9 +669,12 @@ def delete_set(set_id: int):
 @api_bp.get("/sets/<int:set_id>/export")
 def export_set(set_id: int):
     worship_set = WorshipSet.query.get_or_404(set_id)
-    format_name = request.args.get("format", "text")
+    format_name = request.args.get("format", "").lower()
     payload = worship_set.to_dict()
     safe_set_name = _safe_filename(worship_set.name, "worship_set")
+
+    if format_name not in {"pdf", "pdf_phone", "docx"}:
+        return jsonify({"error": "format must be one of: pdf, pdf_phone, docx"}), 400
 
     if format_name == "pdf":
         pdf_bytes = set_to_pdf_bytes(payload)
@@ -686,14 +702,6 @@ def export_set(set_id: int):
             as_attachment=True,
             download_name=f"{safe_set_name}.docx",
         )
-
-    text_data = set_to_text(payload)
-    return send_file(
-        BytesIO(text_data.encode("utf-8")),
-        mimetype="text/plain",
-        as_attachment=True,
-        download_name=f"{safe_set_name}.txt",
-    )
 
 
 @api_bp.post("/users")

@@ -47,8 +47,8 @@
   </details>
 </section>
 
-<div class="table-scroll">
-  <table>
+<div class="table-scroll no-scroll">
+  <table class="responsive-table">
     <thead>
       <tr>
         <th>Title</th>
@@ -62,12 +62,12 @@
     <tbody>
       {% for song in songs %}
       <tr>
-        <td><a href="{{ url_for('web.song_detail_page', song_id=song.id) }}">{{ song.title }}</a></td>
-        <td>{{ song.author or "-" }}</td>
-        <td>{{ song.key }}</td>
-        <td>{{ song.tempo or "-" }}</td>
-        <td>{{ song.themes | map(attribute='name') | join(', ') }}</td>
-        <td>
+        <td data-label="Title"><a href="{{ url_for('web.song_detail_page', song_id=song.id) }}">{{ song.title }}</a></td>
+        <td data-label="Author">{{ song.author or "-" }}</td>
+        <td data-label="Key">{{ song.key }}</td>
+        <td data-label="Tempo">{{ song.tempo or "-" }}</td>
+        <td data-label="Themes">{{ song.themes | map(attribute='name') | join(', ') }}</td>
+        <td data-label="Actions">
           <a href="{{ url_for('web.song_edit_page', song_id=song.id) }}">Edit</a>
           {% if current_user and current_user.role == "worship_leader" %}
           |

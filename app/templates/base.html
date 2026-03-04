@@ -3,16 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Worship App</title>
+    <title>Worship Sets</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
   </head>
-  <body>
+  <body class="{% block body_class %}{% endblock %}">
+    {% if not hide_chrome %}
     <header class="site-header">
-      <div class="brand-block">
-        <h1>Worship App</h1>
-        <p class="app-motto">"O sing unto the LORD a new song." Psalm 96:1 (KJV)</p>
+      <div class="site-header-top">
+        <div class="brand-block">
+          <h1>Worship Sets</h1>
+          <p class="app-motto">"O sing unto the LORD a new song." Psalm 96:1 (KJV)</p>
+        </div>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="main-nav" aria-expanded="false">
+          Menu
+        </button>
       </div>
-      <nav>
+      <nav id="main-nav" class="main-nav">
         <a href="{{ url_for('web.song_list_page') }}">Songs</a>
         <a href="{{ url_for('web.set_list_page') }}">Sets</a>
         <a href="{{ url_for('web.contact_page') }}">Contact</a>
@@ -27,11 +33,50 @@
         {% endif %}
       </nav>
     </header>
-    <main class="container">
+    {% endif %}
+    <main class="container{% block main_class %}{% endblock %}">
       {% block content %}{% endblock %}
     </main>
+    {% if not hide_chrome %}
     <footer class="site-footer">
-      <p>&copy; {{ current_year }} Worship App. All rights reserved.</p>
+      <p>&copy; {{ current_year }} Worship Sets. All rights reserved.</p>
     </footer>
+    {% endif %}
+    {% if not hide_chrome %}
+    <script>
+      (() => {
+        const navToggle = document.getElementById("nav-toggle");
+        const nav = document.getElementById("main-nav");
+        if (!navToggle || !nav) {
+          return;
+        }
+
+        const isMobile = () => window.matchMedia("(max-width: 800px)").matches;
+        const setOpen = (open) => {
+          nav.classList.toggle("open", open);
+          navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        };
+
+        navToggle.addEventListener("click", () => {
+          const nextState = !nav.classList.contains("open");
+          setOpen(nextState);
+        });
+
+        nav.querySelectorAll("a").forEach((link) => {
+          link.addEventListener("click", () => {
+            if (isMobile()) {
+              setOpen(false);
+            }
+          });
+        });
+
+        window.addEventListener("resize", () => {
+          if (!isMobile()) {
+            setOpen(false);
+          }
+        });
+      })();
+    </script>
+    {% endif %}
   </body>
 </html>

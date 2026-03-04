@@ -8,7 +8,7 @@ from ..auth import get_current_user, leader_required, login_required, login_user
 from ..extensions import db
 from ..models import SetSong, Song, SongTheme, User, WorshipSet
 from ..utils.chords import transpose_lead_sheet
-from ..utils.exporters import set_to_pdf_bytes
+from ..utils.exporters import set_to_pdf_bytes, set_to_phone_preview_pages
 
 web_bp = Blueprint("web", __name__)
 DUPLICATE_TITLE_HINT = (
@@ -477,6 +477,20 @@ def set_delete_page(set_id: int):
 def set_preview_page(set_id: int):
     worship_set = WorshipSet.query.get_or_404(set_id)
     return render_template("sets/preview.html", worship_set=worship_set)
+
+
+@web_bp.get("/sets/<int:set_id>/preview/phone")
+def set_preview_phone_page(set_id: int):
+    worship_set = WorshipSet.query.get_or_404(set_id)
+    payload = worship_set.to_dict()
+    phone_pages = set_to_phone_preview_pages(payload)
+    return render_template(
+        "sets/preview_phone.html",
+        worship_set=worship_set,
+        phone_pages=phone_pages,
+        key_options=KEY_OPTIONS,
+        hide_chrome=True,
+    )
 
 
 @web_bp.get("/sets/<int:set_id>/preview/pdf")

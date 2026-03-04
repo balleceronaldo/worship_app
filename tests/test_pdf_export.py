@@ -3,7 +3,11 @@ from io import BytesIO
 from pypdf import PdfReader
 
 from app.utils.chords import is_chord_dominant_line
-from app.utils.exporters import set_to_pdf_bytes, set_to_phone_pdf_bytes
+from app.utils.exporters import (
+    set_to_pdf_bytes,
+    set_to_phone_pdf_bytes,
+    set_to_phone_preview_pages,
+)
 
 
 def _find_page_index(pages: list[str], needle: str) -> int:
@@ -169,3 +173,55 @@ def test_phone_pdf_auto_scales_so_long_lines_are_not_truncated():
 
     assert long_line in page_text
     assert "ENDMARKER123" in page_text
+
+
+def test_phone_preview_pages_match_transposed_export_content():
+    payload = {
+        "name": "Set",
+        "songs": [
+            {
+                "position": 0,
+                "preferred_key": "E",
+                "song": {
+                    "title": "Transposed Song",
+                    "author": "Writer Name",
+                    "key": "D",
+                    "lead_sheet": "D      A/C#   Bm7    G\nlyric line",
+                },
+            }
+        ],
+    }
+
+    pages = set_to_phone_preview_pages(payload)
+
+    assert len(pages) == 1
+    assert pages[0]["song_index"] == 1
+    assert pages[0]["title"] == "Transposed Song"
+    assert pages[0]["author"] == "Writer Name"
+    assert pages[0]["lines"][0]["text"] == "E      B/D#   C#m7    A"
+    assert pages[0]["lines"][0]["is_chord_line"] is True
+    assert pages[0]["lines"][1]["text"] == "lyric line"
+    assert pages[0]["lines"][1]["is_chord_line"] is False
+
+
+def test_phone_preview_pages_include_blank_line_when_song_is_empty():
+    payload = {
+        "name": "Set",
+        "songs": [
+            {
+                "position": 0,
+                "preferred_key": None,
+                "song": {
+                    "title": "Empty Song",
+                    "author": "",
+                    "key": "C",
+                    "lead_sheet": "",
+                },
+            }
+        ],
+    }
+
+    pages = set_to_phone_preview_pages(payload)
+
+    assert len(pages) == 1
+    assert pages[0]["lines"] == [{"text": "", "is_chord_line": False}]

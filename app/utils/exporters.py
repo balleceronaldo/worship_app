@@ -26,14 +26,36 @@ def _rendered_lead_sheet_for_item(item: dict) -> str:
     return source_text
 
 
-def set_to_text(worship_set: dict) -> str:
-    lines = []
-    for item in worship_set.get("songs", []):
+def set_to_phone_preview_pages(worship_set: dict) -> list[dict]:
+    pages: list[dict] = []
+    for idx, item in enumerate(worship_set.get("songs", []), start=1):
         song = item.get("song", {})
-        lines.append(f"{item.get('position', 0) + 1}. {song.get('title', 'Untitled')}")
-        lines.append(_rendered_lead_sheet_for_item(item))
-        lines.append("-" * 50)
-    return "\n".join(lines)
+        lead_sheet = _rendered_lead_sheet_for_item(item)
+        source_key = song.get("key")
+        base_key = item.get("preferred_key") or source_key or ""
+        lines = [
+            {
+                "text": line,
+                "is_chord_line": is_chord_dominant_line(line),
+            }
+            for line in lead_sheet.splitlines()
+        ]
+        if not lines:
+            lines.append({"text": "", "is_chord_line": False})
+
+        pages.append(
+            {
+                "song_index": idx,
+                "song_id": song.get("id"),
+                "title": song.get("title", "Untitled"),
+                "author": (song.get("author") or "").strip(),
+                "base_key": base_key,
+                "base_lead_sheet": lead_sheet,
+                "youtube_url": song.get("youtube_url"),
+                "lines": lines,
+            }
+        )
+    return pages
 
 
 def set_to_docx_bytes(worship_set: dict) -> bytes:

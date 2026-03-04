@@ -88,7 +88,7 @@ worship_app/
 - `PUT /api/sets/<id>`
 - `DELETE /api/sets/<id>`
 - `POST /api/sets/<id>/reorder`
-- `GET /api/sets/<id>/export?format=text|pdf|pdf_phone|docx` (filename uses set name, but set name is not printed inside exported content)
+- `GET /api/sets/<id>/export?format=pdf|pdf_phone|docx` (filename uses set name, but set name is not printed inside exported content)
 
 ### Auth
 - `POST /api/auth/login`

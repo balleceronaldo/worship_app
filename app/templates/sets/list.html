@@ -4,84 +4,76 @@
   <h2>Worship Sets</h2>
   <a class="btn" href="{{ url_for('web.set_new_page') }}">Create Set</a>
 </div>
-<table>
-  <thead>
-    <tr>
-      <th>Name</th>
-      <th>Service Date</th>
-      <th>Songs</th>
-      <th>Export</th>
-      <th>Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for worship_set in worship_sets %}
-    <tr>
-      <td>{{ worship_set.name }}</td>
-      <td>{{ worship_set.service_date or "-" }}</td>
-      <td>
-        {% if worship_set.songs %}
-          {% for set_song in worship_set.songs %}
-            {{ set_song.song.title if set_song.song else "-" }}{% if not loop.last %}, {% endif %}
-          {% endfor %}
-        {% else %}
-          -
-        {% endif %}
-      </td>
-      <td>
-        <a href="{{ url_for('web.set_preview_page', set_id=worship_set.id) }}">Preview</a>
-        |
-        <a
-          href="{{ url_for('api.export_set', set_id=worship_set.id, format='text') }}"
-          onclick="return confirm('Export this set as text?')"
-        >
-          Text
-        </a>
-        |
-        <a
-          href="{{ url_for('api.export_set', set_id=worship_set.id, format='pdf') }}"
-          onclick="return confirm('Export this set as PDF?')"
-        >
-          PDF
-        </a>
-        |
-        <a
-          href="{{ url_for('api.export_set', set_id=worship_set.id, format='pdf_phone') }}"
-          onclick="return confirm('Export this set as phone PDF?')"
-        >
-          PDF Phone
-        </a>
-        |
-        <a
-          href="{{ url_for('api.export_set', set_id=worship_set.id, format='docx') }}"
-          onclick="return confirm('Export this set as Word?')"
-        >
-          Word
-        </a>
-      </td>
-      <td>
-        <a
-          href="{{ url_for('web.set_edit_page', set_id=worship_set.id) }}"
-          onclick="return confirm('Edit this worship set?')"
-        >
-          Edit
-        </a>
-        |
-        <form
-          class="inline-action-form"
-          method="post"
-          action="{{ url_for('web.set_delete_page', set_id=worship_set.id) }}"
-          onsubmit="return confirm('Delete this worship set permanently?')"
-        >
-          <button type="submit" class="text-link danger-link">Delete</button>
-        </form>
-      </td>
-    </tr>
-    {% else %}
-    <tr>
-      <td colspan="5">No worship sets yet.</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="table-scroll">
+  <table class="responsive-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Service Date</th>
+        <th>Songs</th>
+        <th>Export</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for worship_set in worship_sets %}
+      <tr>
+        <td data-label="Name">{{ worship_set.name }}</td>
+        <td data-label="Service Date">{{ worship_set.service_date or "-" }}</td>
+        <td data-label="Songs">
+          {% if worship_set.songs %}
+            {% for set_song in worship_set.songs %}
+              {{ set_song.song.title if set_song.song else "-" }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+          {% else %}
+            -
+          {% endif %}
+        </td>
+        <td data-label="Export">
+          <div class="set-export-links">
+            <a class="set-export-link" href="{{ url_for('web.set_preview_page', set_id=worship_set.id) }}">Preview</a>
+            <a class="set-export-link" href="{{ url_for('web.set_preview_phone_page', set_id=worship_set.id) }}">Phone View</a>
+          </div>
+          <div class="set-export-action">
+            <form
+              class="inline-export-form"
+              method="get"
+              action="{{ url_for('api.export_set', set_id=worship_set.id) }}"
+            >
+              <select name="format" aria-label="Export format for {{ worship_set.name }}" required>
+                <option value="" disabled selected>Export to...</option>
+                <option value="pdf">PDF</option>
+                <option value="pdf_phone">PDF Phone</option>
+                <option value="docx">Word</option>
+              </select>
+              <button type="submit" class="btn subtle-btn">Go</button>
+            </form>
+          </div>
+        </td>
+        <td data-label="Actions">
+          <a
+            href="{{ url_for('web.set_edit_page', set_id=worship_set.id) }}"
+            onclick="return confirm('Edit this worship set?')"
+          >
+            Edit
+          </a>
+          |
+          <form
+            class="inline-action-form"
+            method="post"
+            action="{{ url_for('web.set_delete_page', set_id=worship_set.id) }}"
+            onsubmit="return confirm('Delete this worship set permanently?')"
+          >
+            <button type="submit" class="text-link danger-link">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5">No worship sets yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}
